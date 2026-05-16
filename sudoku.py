@@ -1,3 +1,4 @@
+import copy
 from typing import List
 
 class Entry:
@@ -38,6 +39,25 @@ class Sudoku:
             out.append("\n".join(cell_column))
         return ("\n" + (self.field_size * 2 - 1) * "─" + "\n").join(out)
 
+    '''
+    Checks if the sudoku is filled. 
+    '''
+    def is_filled(self) -> bool:
+        for x in range(self.field_size):
+            for y in range(self.field_size):
+                if self.field[x][y].value == -1:
+                    return False
+        return True
+    
+    def is_legal(self) -> bool:
+        for x in range(self.field_size):
+            for y in range(self.field_size):
+                if self.field[x][y].value == -1:
+                    continue
+                if not self.is_placeable(x, y, self.field[x][y].value):
+                    return False
+        return True
+
     def place(self, x: int, y: int, value: int):
         if self.is_placeable(x, y, value):
             self.field[x][y].value = value
@@ -46,66 +66,76 @@ class Sudoku:
 
     def is_placeable(self, x: int, y: int, value: int):
         for i in range(self.field_size):
-            if self.field[x][i].value == value:
+            if i != y and self.field[x][i].value == value:
                 return False
-            if self.field[i][y].value == value:
+            if i != x and self.field[i][y].value == value:
                 return False
         
         cell_pos_x = x //self.cell_size
         cell_pos_y = y //self.cell_size
         for i in range(self.cell_size):
             for j in range(self.cell_size):
-                if self.field[cell_pos_x * self.cell_size+ i][cell_pos_y * self.cell_size + j].value == value:
+                x_test = cell_pos_x * self.cell_size + i
+                y_test = cell_pos_y * self.cell_size + j
+                if x_test == x and y_test == y:
+                    continue
+                if self.field[x_test][y_test].value == value:
                     return False
         return True
     
 class SudokuSolver:
-    sudoku: Sudoku
-
-    def __init__(self, sudoku: Sudoku):
-        self.sudoku = sudoku
-    
-
-    def solve(self):
+ 
+    def solve(self, sudoku: Sudoku):
+        #First use a simple approach and set all single possibilities
         changed = True
-        depth = 0
         while(changed):
-            print(depth)
-            self.set_singles()
-            print(self.sudoku)
-            changed = self.remove_all_possibilities()
-            depth += 1
+            self.set_singles(sudoku)
+            changed = self.remove_all_possibilities(sudoku)
+        if not sudoku.is_legal():
+            return None
+        if sudoku.is_filled():
+            return sudoku
+        
+        #Then we possibly need to pick a possible value and try to solve, if not possible we need to backtrack
+        x, y = self.find_best_cell(sudoku)
+        for possibility in _get_bit_positions(sudoku.field[x][y].possibilities):
+            new_sudoku = copy.deepcopy(sudoku)
+            new_sudoku.field[x][y].value = possibility
+            ret = self.solve(new_sudoku)
+            if ret:
+                return ret
+        return None
     
-    def set_singles(self):
-        for x in range(self.sudoku.field_size):
-            for y in range(self.sudoku.field_size):
-                entry = self.sudoku.field[x][y]
+    def set_singles(self, sudoku: Sudoku):
+        for x in range(sudoku.field_size):
+            for y in range(sudoku.field_size):
+                entry = sudoku.field[x][y]
                 if entry.value != -1:
                     continue
                 if _is_single_bit(entry.possibilities):
                     entry.value = entry.possibilities.bit_length()
     
-    def remove_all_possibilities(self):
+    def remove_all_possibilities(self, sudoku: Sudoku):
         changed = False
-        for x in range(self.sudoku.field_size):
-            for y in range(self.sudoku.field_size):
-                if self.sudoku.field[x][y].value != -1:
+        for x in range(sudoku.field_size):
+            for y in range(sudoku.field_size):
+                if sudoku.field[x][y].value != -1:
                     continue
-                if self.remove_possibilities(x, y):
+                if self.remove_possibilities(x, y, sudoku):
                     changed = True
         return changed
 
-    def remove_possibilities(self, x:int, y:int):
+    def remove_possibilities(self, x:int, y:int, sudoku: Sudoku):
         impossibles = set()
-        for i in range(self.sudoku.field_size):
-            impossibles.add(self.sudoku.field[x][i].value)
-            impossibles.add(self.sudoku.field[i][y].value)
+        for i in range(sudoku.field_size):
+            impossibles.add(sudoku.field[x][i].value)
+            impossibles.add(sudoku.field[i][y].value)
         
-        cell_pos_x = x //self.sudoku.cell_size
-        cell_pos_y = y //self.sudoku.cell_size
-        for i in range(self.sudoku.cell_size):
-            for j in range(self.sudoku.cell_size):
-                impossibles.add(self.sudoku.field[cell_pos_x * self.sudoku.cell_size + i][cell_pos_y * self.sudoku.cell_size + j].value)
+        cell_pos_x = x //sudoku.cell_size
+        cell_pos_y = y //sudoku.cell_size
+        for i in range(sudoku.cell_size):
+            for j in range(sudoku.cell_size):
+                impossibles.add(sudoku.field[cell_pos_x * sudoku.cell_size + i][cell_pos_y * sudoku.cell_size + j].value)
         
         if -1 in impossibles:
             impossibles.remove(-1)
@@ -113,23 +143,46 @@ class SudokuSolver:
         remove_mask = 0
         for digit in impossibles:
            remove_mask |= (1 << (digit - 1))
-        before = self.sudoku.field[x][y].possibilities        
-        self.sudoku.field[x][y].possibilities &= ~remove_mask
-        changed = before != self.sudoku.field[x][y].possibilities
-        if changed:
-            print(x,y,impossibles)
+        before = sudoku.field[x][y].possibilities        
+        sudoku.field[x][y].possibilities &= ~remove_mask
+        changed = before != sudoku.field[x][y].possibilities
         return changed
+    
+    def find_best_cell(self, sudoku: Sudoku) -> tuple[int, int]:
+        best_x = 0
+        best_y = 0
+        lowest_possibilities = sudoku.cell_size ** 2 + 1 # Highest digit + 1
+        for x in range(sudoku.field_size):
+            for y in range(sudoku.field_size):
+                if sudoku.field[x][y].value != -1:
+                    continue
+                possibilities = len(_get_bit_positions(sudoku.field[x][y].possibilities))
+                if possibilities < lowest_possibilities:
+                    best_x = x
+                    best_y = y
+                    lowest_possibilities = possibilities
+        return (best_x, best_y)
+
 
 def _is_single_bit(mask: int) -> bool:
         return mask != 0 and (mask & (mask - 1)) == 0
     
+def _get_bit_positions(mask: int) -> list[int]:
+    i = 0
+    positions = []
+    while (mask >> i) > 0:
+        if mask & (1 << i) > 0:
+            positions.append(i+1)
+        i +=1
+    return positions
+
 if __name__ == "__main__":
     #game = Sudoku("5 3 -1 -1 7 -1 -1 -1 -1 6 -1 -1 1 9 5 -1 -1 -1 -1 9 8 -1 -1 -1 -1 6 -1 8 -1 -1 -1 6 -1 -1 -1 3 4 -1 -1 8 -1 3 -1 -1 1 7 -1 -1 -1 2 -1 -1 -1 6 -1 6 -1 -1 -1 -1 2 8 -1 -1 -1 -1 4 1 9 -1 -1 5 -1 -1 -1 -1 8 -1 -1 7 9")
     #game = Sudoku("-1 -1 -1 2 6 -1 7 -1 1 6 8 -1 -1 7 -1 -1 9 -1 1 9 -1 -1 -1 4 5 -1 -1 8 2 -1 1 -1 -1 -1 4 -1 -1 -1 4 6 -1 2 9 -1 -1 -1 5 -1 -1 -1 3 -1 2 8 -1 -1 9 3 -1 -1 -1 7 4 -1 4 -1 -1 5 -1 -1 3 6 7 -1 3 -1 1 8 -1 -1 -1")
     game = Sudoku("-1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 3 -1 8 5 -1 -1 1 -1 2 -1 -1 -1 -1 -1 -1 -1 5 -1 7 -1 -1 -1 -1 -1 4 -1 -1 -1 1 -1 -1 -1 9 -1 -1 -1 -1 -1 -1 -1 5 -1 -1 -1 -1 -1 -1 7 3 -1 -1 2 -1 1 -1 -1 -1 -1 -1 -1 -1 -1 4 -1 -1 -1 9")
-    
+    #game = Sudoku("8 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 3 6 -1 -1 -1 -1 -1 -1 7 -1 -1 9 -1 2 -1 -1 -1 5 -1 -1 -1 7 -1 -1 -1 -1 -1 -1 -1 4 5 7 -1 -1 -1 -1 -1 1 -1 -1 -1 3 -1 -1 -1 1 -1 -1 -1 -1 6 8 -1 -1 8 5 -1 -1 -1 1 -1 -1 9 -1 -1 -1 -1 4 -1 -1")
     print(game)
-    solver = SudokuSolver(game)
+    solver = SudokuSolver()
     inp = input("X, Y, Val: ").split(" ")
     while(inp[0] != ""):
         x, y, value = inp
@@ -137,8 +190,7 @@ if __name__ == "__main__":
         print(game)
         inp = input("X, Y, Val: ").split(" ")
     
-    solver.solve()
-    print(game)
+    print(solver.solve(game))
 
 
 

@@ -10,7 +10,7 @@ class Sudoku:
         self.field = [[-1 for _ in range(self.field_size)] for _ in range(self.field_size)]
         inputs = input_str.split(" ")
 
-        #As field coordinate system starts at bottom left and x is on horizontal axis, we need to reverse the input
+        #As field coordinate system starts at top left and x is on horizontal axis, we need to reverse the input
         for i, value in enumerate(inputs):
             self.field[i % self.field_size][i // self.field_size] = int(value)
 

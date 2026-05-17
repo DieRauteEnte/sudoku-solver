@@ -21,6 +21,13 @@ class Sudoku:
         #As field coordinate system starts at top left and x is on horizontal axis, we need to reverse the input
         for i, value in enumerate(inputs):
             self.field[i % self.field_size][i // self.field_size].value = int(value)
+    
+    def create_from_terminal(size: int = 9) -> Sudoku:
+        inputs = []
+        for _ in range(size**2):
+            str_input = input("Input:")
+            inputs.append(str_input if str_input != "-" else "-1")
+        return Sudoku(" ".join(inputs))
 
     def __str__(self):
         out = []
@@ -177,10 +184,12 @@ def _get_bit_positions(mask: int) -> list[int]:
     return positions
 
 if __name__ == "__main__":
+
     #game = Sudoku("5 3 -1 -1 7 -1 -1 -1 -1 6 -1 -1 1 9 5 -1 -1 -1 -1 9 8 -1 -1 -1 -1 6 -1 8 -1 -1 -1 6 -1 -1 -1 3 4 -1 -1 8 -1 3 -1 -1 1 7 -1 -1 -1 2 -1 -1 -1 6 -1 6 -1 -1 -1 -1 2 8 -1 -1 -1 -1 4 1 9 -1 -1 5 -1 -1 -1 -1 8 -1 -1 7 9")
     #game = Sudoku("-1 -1 -1 2 6 -1 7 -1 1 6 8 -1 -1 7 -1 -1 9 -1 1 9 -1 -1 -1 4 5 -1 -1 8 2 -1 1 -1 -1 -1 4 -1 -1 -1 4 6 -1 2 9 -1 -1 -1 5 -1 -1 -1 3 -1 2 8 -1 -1 9 3 -1 -1 -1 7 4 -1 4 -1 -1 5 -1 -1 3 6 7 -1 3 -1 1 8 -1 -1 -1")
-    game = Sudoku("-1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 3 -1 8 5 -1 -1 1 -1 2 -1 -1 -1 -1 -1 -1 -1 5 -1 7 -1 -1 -1 -1 -1 4 -1 -1 -1 1 -1 -1 -1 9 -1 -1 -1 -1 -1 -1 -1 5 -1 -1 -1 -1 -1 -1 7 3 -1 -1 2 -1 1 -1 -1 -1 -1 -1 -1 -1 -1 4 -1 -1 -1 9")
+    #game = Sudoku("-1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 3 -1 8 5 -1 -1 1 -1 2 -1 -1 -1 -1 -1 -1 -1 5 -1 7 -1 -1 -1 -1 -1 4 -1 -1 -1 1 -1 -1 -1 9 -1 -1 -1 -1 -1 -1 -1 5 -1 -1 -1 -1 -1 -1 7 3 -1 -1 2 -1 1 -1 -1 -1 -1 -1 -1 -1 -1 4 -1 -1 -1 9")
     #game = Sudoku("8 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 3 6 -1 -1 -1 -1 -1 -1 7 -1 -1 9 -1 2 -1 -1 -1 5 -1 -1 -1 7 -1 -1 -1 -1 -1 -1 -1 4 5 7 -1 -1 -1 -1 -1 1 -1 -1 -1 3 -1 -1 -1 1 -1 -1 -1 -1 6 8 -1 -1 8 5 -1 -1 -1 1 -1 -1 9 -1 -1 -1 -1 4 -1 -1")
+    game = Sudoku.create_from_terminal()
     print(game)
     solver = SudokuSolver()
     inp = input("X, Y, Val: ").split(" ")
@@ -191,6 +200,3 @@ if __name__ == "__main__":
         inp = input("X, Y, Val: ").split(" ")
     
     print(solver.solve(game))
-
-
-

@@ -135,23 +135,23 @@ class SudokuSolver:
         return changed
 
     def remove_possibilities(self, x: int, y: int, sudoku: Sudoku):
-        impossibles = set()
+        remove_mask = 0
         for i in range(sudoku.field_size):
-            impossibles.add(sudoku.field[x][i].value)
-            impossibles.add(sudoku.field[i][y].value)
+            val = sudoku.field[x][i].value
+            if val != -1:
+                remove_mask |= 1 << (val - 1)
+            val = sudoku.field[i][y].value
+            if val != -1:
+                remove_mask |= 1 << (val - 1)
 
         cell_pos_x = x // sudoku.cell_size
         cell_pos_y = y // sudoku.cell_size
         for i in range(sudoku.cell_size):
             for j in range(sudoku.cell_size):
-                impossibles.add(sudoku.field[cell_pos_x * sudoku.cell_size + i][cell_pos_y * sudoku.cell_size + j].value)
+                val = sudoku.field[cell_pos_x * sudoku.cell_size + i][cell_pos_y * sudoku.cell_size + j].value
+                if val != -1:
+                    remove_mask |= 1 << (val - 1)
 
-        if -1 in impossibles:
-            impossibles.remove(-1)
-
-        remove_mask = 0
-        for digit in impossibles:
-            remove_mask |= (1 << (digit - 1))
         before = sudoku.field[x][y].possibilities
         sudoku.field[x][y].possibilities &= ~remove_mask
         changed = before != sudoku.field[x][y].possibilities
@@ -188,12 +188,19 @@ def _get_bit_positions(mask: int) -> list[int]:
 
 
 if __name__ == "__main__":
-
+    # game = Sudoku.create_from_terminal()
+    # Easy
     # game = Sudoku("5 3 -1 -1 7 -1 -1 -1 -1 6 -1 -1 1 9 5 -1 -1 -1 -1 9 8 -1 -1 -1 -1 6 -1 8 -1 -1 -1 6 -1 -1 -1 3 4 -1 -1 8 -1 3 -1 -1 1 7 -1 -1 -1 2 -1 -1 -1 6 -1 6 -1 -1 -1 -1 2 8 -1 -1 -1 -1 4 1 9 -1 -1 5 -1 -1 -1 -1 8 -1 -1 7 9")
+
+    # Middle
     # game = Sudoku("-1 -1 -1 2 6 -1 7 -1 1 6 8 -1 -1 7 -1 -1 9 -1 1 9 -1 -1 -1 4 5 -1 -1 8 2 -1 1 -1 -1 -1 4 -1 -1 -1 4 6 -1 2 9 -1 -1 -1 5 -1 -1 -1 3 -1 2 8 -1 -1 9 3 -1 -1 -1 7 4 -1 4 -1 -1 5 -1 -1 3 6 7 -1 3 -1 1 8 -1 -1 -1")
-    # game = Sudoku("-1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 3 -1 8 5 -1 -1 1 -1 2 -1 -1 -1 -1 -1 -1 -1 5 -1 7 -1 -1 -1 -1 -1 4 -1 -1 -1 1 -1 -1 -1 9 -1 -1 -1 -1 -1 -1 -1 5 -1 -1 -1 -1 -1 -1 7 3 -1 -1 2 -1 1 -1 -1 -1 -1 -1 -1 -1 -1 4 -1 -1 -1 9")
-    # game = Sudoku("8 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 3 6 -1 -1 -1 -1 -1 -1 7 -1 -1 9 -1 2 -1 -1 -1 5 -1 -1 -1 7 -1 -1 -1 -1 -1 -1 -1 4 5 7 -1 -1 -1 -1 -1 1 -1 -1 -1 3 -1 -1 -1 1 -1 -1 -1 -1 6 8 -1 -1 8 5 -1 -1 -1 1 -1 -1 9 -1 -1 -1 -1 4 -1 -1")
-    game = Sudoku.create_from_terminal()
+
+    # Hard
+    # game = Sudoku("1 -1 -1 -1 -1 7 -1 9 -1 -1 3 -1 -1 2 -1 -1 -1 8 -1 -1 9 6 -1 -1 5 -1 -1 -1 -1 5 3 -1 -1 9 -1 -1 -1 1 -1 -1 8 -1 -1 -1 2 6 -1 -1 -1 -1 4 -1 -1 -1 3 -1 -1 -1 -1 -1 -1 1 -1 -1 4 -1 -1 -1 -1 -1 -1 7 -1 -1 7 -1 -1 -1 3 -1 -1")
+
+    # AI Escargot
+    game = Sudoku("8 -1 -1 -1 -1 -1 -1 -1 -1 -1 -1 3 6 -1 -1 -1 -1 -1 -1 7 -1 -1 9 -1 2 -1 -1 -1 5 -1 -1 -1 7 -1 -1 -1 -1 -1 -1 -1 4 5 7 -1 -1 -1 -1 -1 1 -1 -1 -1 3 -1 -1 -1 1 -1 -1 -1 -1 6 8 -1 -1 8 5 -1 -1 -1 1 -1 -1 9 -1 -1 -1 -1 4 -1 -1")
+
     print(game)
     solver = SudokuSolver()
     inp = input("X, Y, Val: ").split(" ")

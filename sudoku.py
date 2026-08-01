@@ -89,3 +89,6 @@ class Sudoku:
                 if self.field[x_test][y_test].value == value:
                     return False
         return True
+
+    def get_value(self, row: int, col: int) -> int:
+        return self.field[row][col].value

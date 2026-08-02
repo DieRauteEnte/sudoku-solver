@@ -164,6 +164,15 @@ class SudokuUI:
                 self.cell_text_ids[row * 9 + col],
                 text=str(new_value)
             )
+            if self.sudoku.is_filled():
+                self.canvas.create_text(
+                    4.5 * self.CELL_SIZE,
+                    4.5 * self.CELL_SIZE,
+                    text="Solved!",
+                    font=("Arial", 30),
+                    fill="green",
+                    tags="solved_text"
+                )
         else:
             self.canvas.itemconfig(
                 self.cell_text_ids[row * 9 + col],
